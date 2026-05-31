@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!--
+  =============================================================================
+  SOTC AI Math Agent — "REQUEST ACCESS" smoke-test landing page
+  -----------------------------------------------------------------------------
+  PURPOSE: validate demand BEFORE building the freemium tool. Every request
+  emails Dorian (EmailJS) and appends a row to a Google Sheet. Zero new
+  accounts — reuses the same proven plumbing as the John Muir intake form.
+
+  EDIT THESE FIRST (all near the top of the <script> block):
+    • BRAND          — working name ("Rep"). One-line swap.
+    • CREDENTIAL line — confirmed 2026-05-31: Morehouse grad; Physicist /
+      Staff Scientist at SLAC National Accelerator Laboratory (Stanford).
+    • REPORT_EMAIL   — where request notifications land.
+  =============================================================================
+-->
+<title>Rep — an AI math tutor from Science on the Court</title>
+<style>
+  :root{
+    --ink:#0e1726; --muted:#5a6678; --bg:#f6f8fb; --card:#fff;
+    --accent:#1d6fe0; --accent-dark:#1456b8; --gold:#f0a500; --line:#e3e8ef;
+    --ok:#1a8f4c; --err:#c0392b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:var(--bg); line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:0 20px}
+  /* ---- Hero ---- */
+  header.hero{
+    background:linear-gradient(160deg,#0e1726 0%,#16315c 60%,#1d6fe0 140%);
+    color:#fff; padding:54px 0 60px;
+  }
+  .eyebrow{
+    display:inline-block; font-size:13px; letter-spacing:.08em; text-transform:uppercase;
+    font-weight:700; color:#bcd4f7; background:rgba(255,255,255,.08);
+    padding:6px 12px; border-radius:999px; margin-bottom:18px;
+  }
+  .hero h1{font-size:34px; line-height:1.15; margin:.1em 0 .35em; font-weight:800}
+  .hero h1 .hl{color:var(--gold)}
+  .hero p.sub{font-size:18px; color:#dbe6f5; margin:0 0 26px; max-width:600px}
+  .cta-btn{
+    display:inline-block; background:var(--gold); color:#1a1200; font-weight:800;
+    font-size:17px; padding:15px 28px; border-radius:12px; text-decoration:none;
+    box-shadow:0 6px 18px rgba(240,165,0,.35); transition:transform .12s ease;
+  }
+  .cta-btn:hover{transform:translateY(-1px)}
+  .hero small{display:block; margin-top:14px; color:#aac4e8; font-size:13px}
+  /* ---- Sections ---- */
+  section{padding:44px 0}
+  h2{font-size:24px; margin:0 0 6px; font-weight:800}
+  .lead{color:var(--muted); margin:0 0 26px; font-size:16.5px}
+  .cards{display:grid; grid-template-columns:1fr; gap:16px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:20px 22px; box-shadow:0 1px 2px rgba(16,23,38,.04);
+  }
+  .card .ico{font-size:24px; margin-bottom:6px}
+  .card h3{margin:0 0 6px; font-size:17px}
+  .card p{margin:0; color:var(--muted); font-size:15px}
+  .built{
+    background:#0e1726; color:#eef3fb; border-radius:16px; padding:26px 24px; margin-top:8px;
+  }
+  .built h2{color:#fff}
+  .built p{color:#c4d2e6; font-size:16px; margin:0 0 10px}
+  .built .badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .badge{
+    font-size:13px; font-weight:600; background:rgba(255,255,255,.09);
+    border:1px solid rgba(255,255,255,.16); padding:6px 11px; border-radius:999px; color:#dce7f6;
+  }
+  /* ---- Form ---- */
+  #request{background:#fff; border-top:1px solid var(--line)}
+  .form-card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:26px 24px; box-shadow:0 4px 16px rgba(16,23,38,.06);
+  }
+  label{display:block; font-weight:600; font-size:14px; margin:14px 0 5px}
+  .req{color:var(--err)}
+  input,select,textarea{
+    width:100%; font:inherit; padding:12px 13px; border:1.5px solid var(--line);
+    border-radius:10px; background:#fcfdff; color:var(--ink);
+  }
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--accent)}
+  textarea{min-height:84px; resize:vertical}
+  .submit{
+    width:100%; margin-top:22px; background:var(--accent); color:#fff; font-weight:800;
+    font-size:17px; padding:15px; border:none; border-radius:12px; cursor:pointer;
+    transition:background .12s ease;
+  }
+  .submit:hover{background:var(--accent-dark)}
+  .submit:disabled{opacity:.6; cursor:default}
+  #status{margin-top:12px; font-size:14px; min-height:18px}
+  #status.err{color:var(--err)} #status.ok{color:var(--ok)}
+  .micro{font-size:12.5px; color:var(--muted); margin-top:12px; text-align:center}
+  /* ---- Thanks ---- */
+  #thanks{display:none; text-align:center; padding:18px 6px}
+  #thanks.show{display:block}
+  #thanks .big{font-size:46px}
+  #thanks h2{margin:8px 0}
+  #thanks p{color:var(--muted); font-size:16px}
+  footer{padding:28px 0 40px; text-align:center; color:var(--muted); font-size:13px}
+  @media (min-width:680px){
+    .hero h1{font-size:44px}
+    .cards{grid-template-columns:repeat(3,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">An AI math tutor · Science on the Court</span>
+    <h1>This summer, give your child an AI tutor that <span class="hl">actually teaches</span>.</h1>
+    <p class="sub">Not flashcards. Not another app. An AI agent that watches <em>how</em> your student solves a problem, catches the exact thing tripping them up, and coaches them through it — the way a great teacher would.</p>
+    <a class="cta-btn" href="#request">Request early access →</a>
+    <small>Free to try this summer · Limited early-access spots</small>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>What makes it different</h2>
+    <p class="lead">Most math apps grade the answer. Ours reads the work.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico">🔎</div>
+        <h3>It sees the <em>why</em></h3>
+        <p>When your student gets one wrong, the AI looks at their actual steps and names the real misconception — not just "incorrect."</p>
+      </div>
+      <div class="card">
+        <div class="ico">🧭</div>
+        <h3>It teaches a method</h3>
+        <p>Every problem builds the same dependable way of thinking, so skills transfer to the next topic — and to the test.</p>
+      </div>
+      <div class="card">
+        <div class="ico">📈</div>
+        <h3>It meets them where they are</h3>
+        <p>The agent adapts in real time — easing up where they're shaky, pushing where they're ready. No two students get the same path.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="built">
+      <h2>Built by people who've taught your kids — for years</h2>
+      <!-- CREDENTIAL (confirmed 2026-05-31): Morehouse grad; Physicist / Staff Scientist at SLAC. -->
+      <p>This isn't a Silicon Valley side project. The method behind the AI was shaped over years of teaching students of color in real classrooms — designed by <strong>a Morehouse graduate and physicist, a Staff Scientist at Stanford's SLAC National Accelerator Laboratory</strong>, and independently evaluated by the founder of <strong>The Conscious Kid</strong>.</p>
+      <p>The AI delivers a method shaped by years of teaching students like yours.</p>
+      <div class="badges">
+        <span class="badge">🎓 Morehouse College</span>
+        <span class="badge">🔬 Staff Scientist · SLAC National Lab (Stanford)</span>
+        <span class="badge">✅ Independently evaluated</span>
+        <span class="badge">🏀 By Science on the Court</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="request">
+  <div class="wrap">
+    <h2>Request early access</h2>
+    <p class="lead">Tell us a little about your student. We'll reach out as summer spots open — no payment, no commitment.</p>
+
+    <div class="form-card">
+      <form id="access-form">
+        <label for="parent_name">Your name <span class="req">*</span></label>
+        <input id="parent_name" name="parent_name" required autocomplete="name">
+
+        <label for="parent_email">Your email <span class="req">*</span></label>
+        <input id="parent_email" name="parent_email" type="email" required autocomplete="email" placeholder="you@example.com">
+
+        <label for="grade">Your student's grade <span class="req">*</span></label>
+        <select id="grade" name="grade" required>
+          <option value="">Select…</option>
+          <option>4th</option><option>5th</option><option>6th</option>
+          <option>7th</option><option>8th</option><option>9th (Algebra 1)</option>
+          <option>10th</option><option>11th</option><option>12th</option>
+          <option>Other / not sure</option>
+        </select>
+
+        <label for="struggle">What's the biggest thing your student struggles with in math? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+        <textarea id="struggle" name="struggle" placeholder="e.g. fractions, word problems, loses confidence, falls behind over the summer…"></textarea>
+
+        <button type="submit" class="submit" id="submit-btn">Request early access</button>
+        <div id="status"></div>
+        <p class="micro">We'll only use your email to contact you about early access. No spam, ever.</p>
+      </form>
+
+      <div id="thanks">
+        <div class="big">🎉</div>
+        <h2>You're on the list!</h2>
+        <p>Thanks — we'll reach out as summer early-access spots open. Keep an eye on your inbox.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© <span id="yr"></span> Science on the Court · scienceonthecourt.com</div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+/* ===== EDIT HERE ====================================================== */
+const BRAND = "Rep";                                   // working name — swap freely
+const REPORT_EMAIL = "dbohler@scienceonthecourt.com";  // where requests land
+
+// Reuses the proven John Muir intake plumbing — no new accounts needed.
+const SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbynhwW3RX1MCnM3kTtpgHlkMJ_JvJkpLzVc4oRCo0QUPxAmljMapVgIVaP1I0woDN9m/exec";
+const EMAILJS_CONFIG = {
+  publicKey:  "ipaVLQ_Dm6mxja_XA",
+  serviceId:  "service_q1l18a2",
+  templateId: "template_439vcb9"   // generic notification template; fields mapped below
+};
+/* ====================================================================== */
+
+document.getElementById("yr").textContent = new Date().getFullYear();
+emailjs.init(EMAILJS_CONFIG.publicKey);
+
+const form   = document.getElementById("access-form");
+const btn    = document.getElementById("submit-btn");
+const status = document.getElementById("status");
+const thanks = document.getElementById("thanks");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  btn.disabled = true;
+  status.className = "";
+  status.textContent = "Sending…";
+
+  const data = new FormData(form);
+  const get  = (k) => (data.get(k) || "").toString().trim();
+
+  // Human-readable body for the email notification.
+  const body = [
+    `NEW EARLY-ACCESS REQUEST — ${BRAND} (AI math tutor)`,
+    ``,
+    `Parent: ${get("parent_name")} <${get("parent_email")}>`,
+    `Student grade: ${get("grade")}`,
+    ``,
+    `Biggest math struggle:`,
+    get("struggle") || "—",
+    ``,
+    `Source: ${window.location.href}`,
+  ].join("\n");
+
+  // Map into the existing generic EmailJS template fields.
+  const params = {
+    to_email:      REPORT_EMAIL,
+    student:       `${get("parent_name")} (Gr. ${get("grade")} student)`,
+    date:          new Date().toISOString().slice(0,10),
+    session_num:   `${BRAND} early access`,
+    score:         get("grade"),
+    pct:           "",
+    breakdown:     body,
+    weakest:       get("struggle") || "—",
+    running_stats: "",
+    next_focus:    `Reply to ${get("parent_email")} about summer early access`,
+  };
+
+  // Canonical data store: structured row for the Google Sheet.
+  const sheetPayload = {
+    school:       `${BRAND} (AI math tutor) — early access`,
+    form_version: "landing-v1",
+    source_url:   window.location.href,
+    parent_name:  get("parent_name"),
+    parent_email: get("parent_email"),
+    grade:        get("grade"),
+    goals:        get("struggle"),
+  };
+
+  const emailPromise = emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, params);
+  const sheetPromise = SHEETS_WEBHOOK_URL.startsWith("http")
+    ? fetch(SHEETS_WEBHOOK_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(sheetPayload),
+      }).catch((err) => console.warn("Sheet write failed (non-fatal):", err))
+    : Promise.resolve();
+
+  try {
+    await Promise.all([emailPromise, sheetPromise]);
+    form.style.display = "none";
+    thanks.classList.add("show");
+    window.scrollTo({ top: thanks.offsetTop - 80, behavior: "smooth" });
+  } catch (err) {
+    status.className = "err";
+    status.textContent = "Couldn't send — please email " + REPORT_EMAIL + " directly. (" + (err.text || err.message || "error") + ")";
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
